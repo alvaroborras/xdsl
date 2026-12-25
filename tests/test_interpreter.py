@@ -1,6 +1,6 @@
 import re
 from dataclasses import dataclass, field
-from typing import Any, Union
+from typing import Any, Union, assert_type
 
 import pytest
 
@@ -49,6 +49,16 @@ def test_import_functions():
 
     with pytest.raises(ValueError, match="Use `@register_impls` on class A"):
         i.register_implementations(A())
+
+
+def test_get_values() -> None:
+    interpreter = Interpreter(ModuleOp([]))
+    x, y = create_ssa_value(i32), create_ssa_value(f32)
+    interpreter.set_values(((x, 1), (y, 2.5)))
+
+    assert_type(interpreter.get_values((x, y)), PythonValues)
+    values = interpreter.get_values((x, y), type=tuple[int, float])
+    assert assert_type(values, tuple[int, float]) == (1, 2.5)
 
 
 def test_cast():

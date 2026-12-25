@@ -12,9 +12,10 @@ from typing import (
     NamedTuple,
     ParamSpec,
     TypeAlias,
+    overload,
 )
 
-from typing_extensions import TypeVar
+from typing_extensions import TypeForm, TypeVar
 
 from xdsl.dialects.builtin import ModuleOp, SymbolRefAttr
 from xdsl.ir import (
@@ -73,6 +74,7 @@ class Successor(NamedTuple):
     args: PythonValues
 
 
+_ValuesT = TypeVar("_ValuesT", bound=PythonValues)
 _FT = TypeVar("_FT", bound="InterpreterFunctions")
 
 TerminatorValue: TypeAlias = ReturnedValues | Successor
@@ -713,9 +715,22 @@ class Interpreter:
     """
     listeners: tuple[Listener, ...] = field(default=())
 
-    def get_values(self, values: Iterable[SSAValue]) -> tuple[Any, ...]:
+    @overload
+    def get_values(self, values: Iterable[SSAValue]) -> PythonValues: ...
+
+    @overload
+    def get_values(
+        self, values: Iterable[SSAValue], *, type: TypeForm[_ValuesT]
+    ) -> _ValuesT: ...
+
+    def get_values(
+        self, values: Iterable[SSAValue], *, type: TypeForm[PythonValues] = PythonValues
+    ) -> PythonValues:
         """
-        Get values from current environment.
+        Get values from the current environment in operand order.
+
+        The optional ``type`` specifies the expected tuple type for static type
+        checking only. The interpreter does not check or convert the values.
         """
         return tuple(self._ctx[value] for value in values)
 
